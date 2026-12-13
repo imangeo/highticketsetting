@@ -1,77 +1,78 @@
-import { Link, useLocation } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { usePageTransition } from "./PageTransition";
 
 export default function Button({
-  children,
   to,
-  type = "button",
+  href,
   onClick,
-  disabled,
+  children,
   className = "",
-  fullWidth = false,
+  showArrow = true,
+  type = "button",
+  disabled = false,
+  ...props
 }) {
-  const location = useLocation();
-  const base = `btn-shine ${fullWidth ? "w-full" : ""} ${className}`;
+  const { navigateWithTransition } = usePageTransition();
 
-  const handleClick = (e) => {
-    if (disabled) {
-      e.preventDefault();
-      return;
-    }
-
-    // Si on est DÉJÀ sur la page /appel-strategique :
-    if (to && location.pathname === to) {
-      e.preventDefault();
-      // On déclenche le Toast Global
-      window.dispatchEvent(
-        new CustomEvent("show-info-toast", {
-          detail: { message: "Tu es déjà sur la page de réservation !" },
-        }),
-      );
-      return;
-    }
-
-    if (onClick) onClick(e);
-  };
-
-  const inner = (
+  const content = (
     <>
-      <span>{children}</span>
-      <svg
-        className="btn-shine-icon"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          fillRule="evenodd"
-          d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zm4.28 10.28a.75.75 0 000-1.06l-3-3a.75.75 0 10-1.06 1.06l1.72 1.72H8.25a.75.75 0 000 1.5h5.69l-1.72 1.72a.75.75 0 101.06 1.06l3-3z"
-          clipRule="evenodd"
-        />
-      </svg>
+      <span className="whitespace-nowrap">{children}</span>
+      {showArrow && (
+        <span className="btn-arrow-circle shrink-0 !w-4 !h-4 min-[380px]:!w-5 min-[380px]:!h-5">
+          <ArrowRight
+            size={12}
+            className="min-[380px]:hidden"
+            strokeWidth={3}
+          />
+          <ArrowRight
+            size={14}
+            className="hidden min-[380px]:block"
+            strokeWidth={3}
+          />
+        </span>
+      )}
     </>
   );
 
+  const responsiveClasses = `btn-shine whitespace-nowrap !text-[11px] min-[360px]:!text-xs min-[400px]:!text-sm sm:!text-base !px-3 min-[360px]:!px-4 sm:!px-6 !py-2.5 sm:!py-3.5 !gap-1.5 min-[360px]:!gap-2 sm:!gap-2.5 max-w-full inline-flex items-center justify-center shrink-0 ${className}`;
+
+  // Si c'est un lien interne (avec transition de page)
   if (to) {
     return (
-      <Link
-        to={to}
-        onClick={handleClick}
-        className={base}
-        aria-disabled={disabled || undefined}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={(e) => {
+          navigateWithTransition(to);
+          if (onClick) onClick(e);
+        }}
+        className={`cursor-pointer ${responsiveClasses}`}
+        {...props}
       >
-        {inner}
-      </Link>
+        {content}
+      </button>
     );
   }
 
+  // Si c'est un lien externe
+  if (href) {
+    return (
+      <a href={href} className={responsiveClasses} {...props}>
+        {content}
+      </a>
+    );
+  }
+
+  // Bouton classique
   return (
     <button
       type={type}
-      onClick={handleClick}
+      onClick={onClick}
       disabled={disabled}
-      className={base}
+      className={responsiveClasses}
+      {...props}
     >
-      {inner}
+      {content}
     </button>
   );
 }
